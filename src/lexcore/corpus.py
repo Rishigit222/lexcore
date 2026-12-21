@@ -191,3 +191,22 @@ class Corpus:
 
     def doc_of(self, provision_id: str) -> str | None:
         return self._origin.get(provision_id)
+
+
+def export_lines(root: Path, filters: list[tuple[str, str]]) -> list[bytes]:
+    """Keep the original JSON, including any omitted fields."""
+    from fnmatch import fnmatchcase
+
+    rows = []
+    for file in root.rglob("*.jsonl"):
+        with file.open("rb") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                if all(
+                    fnmatchcase("/".join(record["path"]) if key == "path" else record[key], pattern)
+                    for key, pattern in filters
+                ):
+                    rows.append((record["id"], line.rstrip(b"\r\n") + b"\n"))
+    return [line for _, line in sorted(rows)]

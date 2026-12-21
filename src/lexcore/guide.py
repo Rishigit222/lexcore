@@ -41,6 +41,11 @@ GUIDE: dict[str, Any] = {
             "--stale: only those not confirmed against the source in the last N days (30).",
         },
         {
+            "name": "export",
+            "usage": "lexcore export --jsonl [--filter KEY=GLOB,...] [-o FILE]",
+            "does": "Export records sorted by id. Filter by doc, id or slash-separated path.",
+        },
+        {
             "name": "show",
             "usage": "lexcore show <provision-id> [--json]",
             "does": "One provision: verbatim text, sha256 (re-checked), source URL, licence, "

@@ -79,6 +79,32 @@ def cmd_show(a) -> int:
     return 0 if hash_ok is not False else 1
 
 
+def parse_filters(value: str) -> list[tuple[str, str]]:
+    filters = []
+    for item in value.split(","):
+        key, _, pattern = item.partition("=")
+        if key not in {"doc", "id", "path"} or not pattern:
+            raise argparse.ArgumentTypeError("expected doc, id or path followed by =GLOB")
+        filters.append((key, pattern))
+    return filters
+
+
+def cmd_export(a) -> int:
+    from .corpus import export_lines
+
+    if not a.corpus.is_dir():
+        raise FileNotFoundError(a.corpus)
+    lines = export_lines(a.corpus, a.filter)
+    if not lines and a.filter:
+        spec = ",".join(f"{key}={pattern}" for key, pattern in a.filter)
+        print(f"no provisions matched --filter {spec}", file=sys.stderr)
+    if a.output:
+        a.output.write_bytes(b"".join(lines))
+    else:
+        sys.stdout.buffer.writelines(lines)
+    return 0
+
+
 def cmd_fetch(a) -> int:
     if not a.all and not a.docs:
         print("error: name a document or pass --all", file=sys.stderr)
@@ -216,6 +242,18 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--days", type=int, default=30, help="staleness threshold (default 30)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_list)
+
+    s = sub.add_parser("export", help="export stored provisions in id order")
+    s.add_argument("--jsonl", action="store_true", required=True)
+    s.add_argument(
+        "--filter",
+        type=parse_filters,
+        default=[],
+        metavar="KEY=GLOB,...",
+        help="match doc, id or slash-separated path (all filters must match)",
+    )
+    s.add_argument("-o", "--output", type=Path)
+    s.set_defaults(func=cmd_export)
 
     s = sub.add_parser("show", help="show one provision")
     s.add_argument("provision_id")
