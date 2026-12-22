@@ -7,8 +7,8 @@ Lake package, the Python package and the agent plugin. Release tags are `v0.x.y`
 
 ## Unreleased
 
-- Add lexcore export --jsonl with doc, id and path filters.
-
+- `lexcore export --jsonl` writes stored provisions as JSON Lines in id order, with `--filter` on
+  `doc`, `id` and slash-separated `path` (#112).
 - Lean toolchain `v4.37.0`, read by CI from `lean-toolchain`.
 - Lean toolchain `v4.37.1` and doc-gen4 `v4.37.1`; the daily bump workflow now waits for the
   doc-gen4 tag, also moves `docbuild/lean-toolchain`, and names the failing step in its issue (#93).
