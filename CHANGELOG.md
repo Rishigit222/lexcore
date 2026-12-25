@@ -7,7 +7,7 @@ Lake package, the Python package and the agent plugin. Release tags are `v0.x.y`
 
 ## Unreleased
 
-- `lexcore list --stale` now flags future check dates as stale (#5).
+- `lexcore list --stale` and `drift_status` now flag future check dates as stale (#5).
 
 - `corpus/MANIFEST.json` has a top-level `corpus_digest`, one sha256 for the whole corpus
   (SEMANTICS.md, "Manifest"), and `lexcore verify` fails if it does not match (#109).

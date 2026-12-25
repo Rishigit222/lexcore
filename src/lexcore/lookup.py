@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 
 from . import leangen, registry
 from .corpus import Corpus, Provision
+from .drift import is_stale
 from .hashing import normalise_text, text_sha256
 from .ingest.manifest import load_manifest
 
@@ -320,7 +321,7 @@ class Lookup:
                     "as_of": e.get("as_of"),
                     "checked_at": c,
                     "days_since_check": age,
-                    "stale": age is None or age > days,
+                    "stale": is_stale(age, days),
                     "content_digest": e.get("content_digest"),
                 }
             )
