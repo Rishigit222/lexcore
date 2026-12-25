@@ -13,6 +13,8 @@ Checks, for every document listed in ``corpus/MANIFEST.json``:
   whether or not the document's text is redistributed;
 * every provision whose text is *not* redistributed carries no text at all (``store_text`` is
   respected), so withheld text cannot leak into the repository;
+* the manifest's ``corpus_digest`` is the one its documents give (SEMANTICS.md, "Manifest"); a
+  manifest with the legacy schema name may lack it;
 * provision ids are unique across the corpus, each document has a licence and an attribution, and
   no corpus file is missing from the manifest.
 """
@@ -26,7 +28,7 @@ from pathlib import Path
 from .corpus import CorpusError
 from .hashing import child_ids, derived_hashes, normalise_text, text_sha256
 from .ingest.core import read_corpus
-from .ingest.manifest import ManifestError, doc_entry, load_manifest
+from .ingest.manifest import SCHEMA, ManifestError, corpus_digest, doc_entry, load_manifest
 
 
 @dataclass
@@ -123,6 +125,13 @@ def verify(corpus: str | Path) -> VerifyReport:
                 rep.withheld += 1
                 if p.get("text") or any(m.get("text") for m in markers):
                     rep.errors.append(f"{pid}: store_text is false but text is present")
+    if manifest["schema"] == SCHEMA or "corpus_digest" in manifest:
+        got = corpus_digest(manifest.get("docs", []))
+        if manifest.get("corpus_digest") != got:
+            rep.errors.append(
+                f"MANIFEST.json: corpus_digest is {manifest.get('corpus_digest')!r}, "
+                f"its documents give {got!r}"
+            )
     for f in sorted(root.glob("*/*.jsonl")):
         rel = f.relative_to(root).as_posix()
         if rel not in listed:

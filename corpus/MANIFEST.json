@@ -1,5 +1,6 @@
 {
   "schema": "lexcore-corpus-manifest/1",
+  "corpus_digest": "ded2f0bf41b161965ca84a9b6e1e550dddbd2d8ec58a7dea45447dd4ceca6ce2",
   "docs": [
     {
       "path": "ecfr/17-CFR-230.144.jsonl",

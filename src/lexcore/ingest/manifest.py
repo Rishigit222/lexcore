@@ -135,6 +135,13 @@ def doc_entry(path: Path, root: Path, checked_at: str | None = None) -> dict:
     return entry
 
 
+def corpus_digest(docs: list[dict]) -> str:
+    """One sha256 for the whole corpus: over the lines ``"<path> <content_digest>"``, sorted by
+    path and joined with a newline (SEMANTICS.md, "Manifest")."""
+    lines = sorted(f"{d.get('path')} {d.get('content_digest')}" for d in docs)
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
 def build_manifest(root: str | os.PathLike) -> dict:
     root = Path(root)
     checked: dict[str, str | None] = {}
@@ -152,6 +159,7 @@ def build_manifest(root: str | os.PathLike) -> dict:
         totals.update(d["markers_by_kind"])
     return {
         "schema": SCHEMA,
+        "corpus_digest": corpus_digest(docs),
         "docs": docs,
         "totals": {
             "docs": len(docs),

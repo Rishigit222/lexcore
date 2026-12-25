@@ -1,9 +1,17 @@
+import hashlib
 import json
 import shutil
 
 import pytest
 
-from lexcore.ingest.manifest import LEGACY_SCHEMAS, SCHEMA, build_manifest, load_manifest
+from lexcore.ingest.manifest import (
+    LEGACY_SCHEMAS,
+    SCHEMA,
+    build_manifest,
+    corpus_digest,
+    load_manifest,
+    write_manifest,
+)
 from lexcore.verify import verify
 
 from .conftest import CORPUS
@@ -79,6 +87,51 @@ def test_checked_at_survives_a_rebuild(corpus_copy):
     data["docs"][0]["checked_at"] = "2026-12-01"
     path.write_text(json.dumps(data))
     assert build_manifest(corpus_copy)["docs"][0]["checked_at"] == "2026-12-01"
+    assert verify(corpus_copy).ok
+
+
+def test_corpus_digest_has_the_documented_form():
+    # By hand, from SEMANTICS.md: sorted "<path> <content_digest>" lines, no newline at the end.
+    docs = [
+        {"path": "b/2.jsonl", "content_digest": "22"},
+        {"path": "a/1.jsonl", "content_digest": "11"},
+    ]
+    expected = hashlib.sha256(b"a/1.jsonl 11\nb/2.jsonl 22").hexdigest()
+    assert corpus_digest(docs) == corpus_digest(docs[::-1]) == expected
+
+
+@pytest.mark.parametrize("digest", [None, "", "0" * 64])
+def test_wrong_or_missing_corpus_digest_is_caught(corpus_copy, digest):
+    path = corpus_copy / "MANIFEST.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if digest is None:
+        del data["corpus_digest"]
+    else:
+        data["corpus_digest"] = digest
+    path.write_text(json.dumps(data), encoding="utf-8")
+    rep = verify(corpus_copy)
+    assert len(rep.errors) == 1 and "corpus_digest" in rep.errors[0]
+
+
+def test_corpus_digest_follows_the_text_and_not_the_drift_date(corpus_copy):
+    before = load_manifest(corpus_copy)["corpus_digest"]
+    path = corpus_copy / "MANIFEST.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["docs"][0]["checked_at"] = "2027-01-01"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    write_manifest(corpus_copy)
+    assert load_manifest(corpus_copy)["corpus_digest"] == before
+    (corpus_copy / data["docs"][0]["path"]).unlink()
+    write_manifest(corpus_copy)
+    assert load_manifest(corpus_copy)["corpus_digest"] != before
+
+
+def test_legacy_manifest_may_lack_the_corpus_digest(corpus_copy):
+    path = corpus_copy / "MANIFEST.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["schema"] = LEGACY_SCHEMAS[0]
+    del data["corpus_digest"]
+    path.write_text(json.dumps(data), encoding="utf-8")
     assert verify(corpus_copy).ok
 
 

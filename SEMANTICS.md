@@ -93,6 +93,19 @@ provision and marker counts, and `content_digest` (sha256 of the lines `"<id> <s
 file order; a container contributes its derived hash). Everything except `checked_at` is derived from the file; `lexcore verify` checks
 it.
 
+The top-level `corpus_digest` is one value for the text of the whole corpus, to record which
+corpus a decision was made against. It is the sha256 of the UTF-8 lines
+`"<path> <content_digest>"`, one per document, sorted by code point and joined with `\n`, with no
+newline at the end. It needs no lexcore to recompute:
+
+```sh
+jq -j '[.docs[] | "\(.path) \(.content_digest)"] | sort | join("\n")' corpus/MANIFEST.json | sha256sum
+```
+
+It changes when a document is added, removed or renamed, or when a provision's id, hash or
+position changes. It does not change with the code, or with the other manifest fields, such as
+`checked_at`, `as_of` and `licence`. `lexcore verify` recomputes it and fails if it does not match.
+
 ## Rules, exceptions and conditions
 
 A rule has an `applies` condition (A), a `violated` condition (V) and exceptions. Each exception
