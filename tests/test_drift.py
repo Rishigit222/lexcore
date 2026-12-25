@@ -229,6 +229,25 @@ def test_refusals_are_not_drift(monkeypatch, exc, status):
     assert d.status == status and not d.changed
 
 
+@pytest.mark.parametrize(
+    "entry, days, expected",
+    [
+        ({"checked_at": "2026-12-16"}, 7, False),
+        ({"checked_at": "2026-12-15"}, 7, True),
+        ({}, 7, True),
+        ({"checked_at": ""}, 7, True),
+        ({"checked_at": "2026-12-24"}, 7, True),
+        ({"checked_at": "2026-12-16T10:00:00Z"}, 7, False),
+        ({"checked_at": "2026-12-23"}, 0, False),
+        ({"checked_at": "2026-12-22"}, 0, True),
+    ],
+)
+def test_stale_date_boundaries(tmp_path, entry, days, expected):
+    manifest = {"schema": "lexcore-corpus-manifest/1", "docs": [entry]}
+    (tmp_path / "MANIFEST.json").write_text(json.dumps(manifest))
+    assert bool(drift.stale(tmp_path, days, today=date(2026, 12, 23))) is expected
+
+
 def test_record_and_stale(tmp_path):
     root = tmp_path / "corpus"
     shutil.copytree(CORPUS, root)

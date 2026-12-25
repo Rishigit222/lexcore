@@ -184,12 +184,16 @@ def record(corpus: Path, results: list[DocDrift], today: date | None = None) -> 
 
 
 def stale(corpus: Path, days: int, today: date | None = None) -> list[dict]:
-    """Manifest entries whose ``checked_at`` is missing or older than ``days`` days."""
+    """Return entries with missing, empty, future or more than ``days`` old check dates.
+
+    Only the calendar date counts. An entry exactly ``days`` old is still current.
+    """
     t = today or date.today()
     out = []
     for e in load_manifest(corpus)["docs"]:
         c = e.get("checked_at")
-        if not c or (t - date.fromisoformat(c[:10])).days > days:
+        age = (t - date.fromisoformat(c[:10])).days if c else None
+        if age is None or age < 0 or age > days:
             out.append(e)
     return out
 
