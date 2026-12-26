@@ -9,6 +9,7 @@ from lexcore.hashing import text_sha256
 from lexcore.ingest import core
 from lexcore.ingest.core import read_corpus
 from lexcore.ingest.http import FetchBlocked, FetchError, FetchRateLimited
+from lexcore.lookup import Lookup
 
 from .conftest import CORPUS, REPO
 
@@ -227,6 +228,38 @@ def test_refusals_are_not_drift(monkeypatch, exc, status):
     monkeypatch.setattr(core, "ingest", boom)
     d = drift.check_doc(CORPUS, entry(), fetcher=object())
     assert d.status == status and not d.changed
+
+
+@pytest.mark.parametrize(
+    "entry, days, expected",
+    [
+        ({"checked_at": "2026-12-16"}, 7, False),
+        ({"checked_at": "2026-12-15"}, 7, True),
+        ({}, 7, True),
+        ({"checked_at": ""}, 7, True),
+        ({"checked_at": "2026-12-24"}, 7, True),
+        ({"checked_at": "2026-12-16T10:00:00Z"}, 7, False),
+        ({"checked_at": "2026-12-23"}, 0, False),
+        ({"checked_at": "2026-12-22"}, 0, True),
+    ],
+)
+def test_stale_date_boundaries(tmp_path, entry, days, expected):
+    manifest = {"schema": "lexcore-corpus-manifest/1", "docs": [entry]}
+    (tmp_path / "MANIFEST.json").write_text(json.dumps(manifest))
+    assert bool(drift.stale(tmp_path, days, today=date(2026, 12, 23))) is expected
+
+
+def test_stale_and_drift_status_agree_on_future_check(tmp_path):
+    today = date(2026, 12, 23)
+    lookup = Lookup(CORPUS)
+    doc = lookup.manifest["docs"][0]
+    doc["checked_at"] = "2026-12-24"
+    (tmp_path / "MANIFEST.json").write_text(json.dumps(lookup.manifest))
+
+    status = lookup.drift_status(days=30, today=today)
+    assert status["documents"][0]["days_since_check"] == -1
+    assert doc["path"] in status["stale"]
+    assert status["stale"] == [e["path"] for e in drift.stale(tmp_path, days=30, today=today)]
 
 
 def test_record_and_stale(tmp_path):
