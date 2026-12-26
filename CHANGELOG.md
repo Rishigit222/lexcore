@@ -7,6 +7,9 @@ Lake package, the Python package and the agent plugin. Release tags are `v0.x.y`
 
 ## Unreleased
 
+- Fetch individual India Code Act sections from current item links or the legacy Act handles
+  in the India register (#35).
+
 - `lexcore list --stale` and `drift_status` now flag future check dates as stale (#5).
 
 - `corpus/MANIFEST.json` has a top-level `corpus_digest`, one sha256 for the whole corpus

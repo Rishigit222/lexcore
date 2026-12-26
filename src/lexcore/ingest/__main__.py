@@ -4,6 +4,7 @@ Examples::
 
     python -m lexcore.ingest ecfr "17 CFR 240.15l-1"
     python -m lexcore.ingest legislation-uk uksi/2005/1529
+    python -m lexcore.ingest indiacode https://www.indiacode.nic.in/handle/123456789/2114/section/42
     python -m lexcore.ingest eurlex 32023R1114
     LEXCORE_FCA_EXPORT_DIR=~/fca python -m lexcore.ingest fca-handbook "COBS 4"
 """
