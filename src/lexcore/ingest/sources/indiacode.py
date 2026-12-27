@@ -65,6 +65,8 @@ def _text(fragment: str) -> str:
 
     root = html.fragment_fromstring(fragment, create_parent="div")
     for node in root.iter("br", "p", "div", "hr", "center", "tr", "td", "li"):
+        # Separate both edges of a block without splitting words across inline tags.
+        node.text = " " + (node.text or "")
         node.tail = " " + (node.tail or "")
     text = normalize_ws(root.text_content())
     if not text:

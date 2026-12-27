@@ -8,6 +8,7 @@ import pytest
 
 from lexcore.ingest import ingest
 from lexcore.ingest.http import FetchError, Response
+from lexcore.ingest.sources.indiacode import _text
 
 ACT = "3babfe62-c9c8-49b3-8247-052834d2dfa4"
 SECTION = "00000000-0000-4000-8000-000000000012"
@@ -105,3 +106,9 @@ def test_invalid_links(doc):
 def test_no_historical_snapshot():
     with pytest.raises(FetchError, match="current"):
         ingest("indiacode", DOC, as_of=date(2000, 1, 1), fetcher=Portal())
+
+
+def test_mixed_content_preserves_block_boundaries_and_inline_words():
+    assert _text("<div>Section 12<p>Every person</p></div>") == "Section 12 Every person"
+    fragment = "<div>Section <b>12</b><p>Every per<em>son</em></p>must comply.</div>"
+    assert _text(fragment) == "Section 12 Every person must comply."
