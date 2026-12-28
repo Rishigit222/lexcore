@@ -1,54 +1,34 @@
 """Offline India Code domain migration and section selection tests."""
 
+import hashlib
 import json
+import os
+import socket
 from datetime import date
-from urllib.parse import unquote
 
 import pytest
 
 from lexcore.ingest import ingest
-from lexcore.ingest.http import FetchError, Response
+from lexcore.ingest.http import Fetcher, FetchError
 from lexcore.ingest.sources.indiacode import _text
 
 ACT = "3babfe62-c9c8-49b3-8247-052834d2dfa4"
-SECTION = "00000000-0000-4000-8000-000000000012"
 DOC = f"{ACT}/section/12"
 
 
-def item(uid, collection, act_id="AC_CEN_1", **fields):
-    fields.update(collection=collection, act_id=act_id)
-    return {
-        "uuid": uid,
-        "name": "Example",
-        "metadata": {"dc.identifier." + k: [{"value": v}] for k, v in fields.items()},
-    }
+@pytest.fixture
+def export(tmp_path, monkeypatch):
+    monkeypatch.setenv("LEXCORE_INDIACODE_DIR", str(tmp_path))
 
+    def save(uid=ACT, number="12", **changes):
+        path = tmp_path / uid / f"{number}.json"
+        path.parent.mkdir(exist_ok=True)
+        data = dict(act_uuid=uid, section_number=number, html="<p>One<br>two.</p><p>Three.</p>")
+        path.write_text(json.dumps({**data, **changes}), encoding="utf-8")
+        os.utime(path, (1704067200, 1704067200))
+        return path
 
-def section(number="12", text="<p>One<br>two.</p><p>Three.</p>", **kwargs):
-    return item(SECTION, "SECTION", section_number=number, section_page_note=text, **kwargs)
-
-
-class Portal:
-    def __init__(self, *sections, uid=ACT, total=None):
-        self.uid = uid
-        self.hits = [{"_embedded": {"indexableObject": s}} for s in sections]
-        self.total = len(sections) if total is None else total
-
-    def get(self, url, *, accept):
-        assert accept == "application/json"
-        api = "https://indiacode.gov.in/server/api"
-        if url == f"{api}/core/items/{self.uid}":
-            body = item(self.uid, "ACT")
-        else:
-            assert unquote(url) == (
-                f'{api}/discover/search/objects?query=dc.identifier.act_id:"AC_CEN_1"'
-                ' AND dc.identifier.section_number:"12"'
-            )
-            result = {"page": {"totalElements": self.total}, "_embedded": {"objects": self.hits}}
-            body = {"_embedded": {"searchResult": result}}
-        return Response(
-            url, url, 200, accept, json.dumps(body).encode(), "2026-01-01T00:00:00Z", False
-        )
+    return save
 
 
 @pytest.mark.parametrize(
@@ -59,33 +39,72 @@ class Portal:
         ("22037", "c058fa9f-eaf0-4ca3-98f1-3443b087bca9"),
     ],
 )
-def test_domain_migration(handle, uid):
-    portal = Portal(section("12A"), section("12AA"), section(), uid=uid)
+def test_domain_migration(handle, uid, export):
+    export(uid)
     old = f"https://www.indiacode.nic.in/handle/123456789/{handle}/section/12"
     new = f"https://indiacode.gov.in/items/{uid}/section/12"
-    records = ingest("indiacode", old, fetcher=portal)
-    assert records == ingest("indiacode", new, fetcher=portal)
+    records = ingest("indiacode", old)
+    assert records == ingest("indiacode", new)
     (record,) = records
     assert record["doc"] == f"{uid}/section/12"
-    assert records == ingest("indiacode", record["doc"], fetcher=portal)
-    assert record["text"] == "One two. Three."
-    assert record["source_url"] == f"https://indiacode.gov.in/items/{SECTION}"
+    assert records == ingest("indiacode", record["doc"])
+    assert record["source_url"] == f"https://indiacode.gov.in/items/{uid}"
+    assert record["sha256"] == hashlib.sha256(b"One two. Three.").hexdigest()
+    assert record["text"] == "" and record["store_text"] is False
+    assert record["retrieved_at"] == "2024-01-01T00:00:00Z"
+    assert record["as_of"] == "2024-01-01"
+    assert "user-saved" in record["licence"]
+
+
+def test_never_uses_network(export, monkeypatch):
+    def blocked(*args, **kwargs):
+        pytest.fail("unexpected network access")
+
+    monkeypatch.setattr(Fetcher, "get", blocked)
+    monkeypatch.setattr(socket.socket, "connect", blocked)
+    monkeypatch.setattr(socket, "getaddrinfo", blocked)
+    export()
+    assert ingest("indiacode", DOC)[0]["doc"] == DOC
+
+
+def test_missing_directory(monkeypatch):
+    monkeypatch.delenv("LEXCORE_INDIACODE_DIR", raising=False)
+    with pytest.raises(FetchError, match=f"section 12.*LEXCORE_INDIACODE_DIR/{ACT}/12.json"):
+        ingest("indiacode", DOC)
+
+
+def test_nearby_files_are_not_substitutes(export, tmp_path):
+    for number in ("12A", "12AA"):
+        export(number=number)
+        assert ingest("indiacode", f"{ACT}/section/{number}")[0]["path"] == [number]
+    with pytest.raises(FetchError, match="section 12") as error:
+        ingest("indiacode", DOC)
+    assert str(tmp_path / ACT / "12.json") in str(error.value)
 
 
 @pytest.mark.parametrize(
-    "portal",
+    "changes",
     [
-        Portal(),
-        Portal(section("12A")),
-        Portal(section(act_id="AC_CEN_2")),
-        Portal(section(), section()),
-        Portal(section(text="<br>")),
-        Portal(section(), total=2),
+        {"act_uuid": "f5bbbf6b-4247-400f-80fa-38c605132a8f"},
+        {"section_number": "12A"},
+        {"section_number": "12AA"},
+        {"section_number": 12},
+        {"html": "<br>"},
+        {"html": None},
+        {"html": ""},
     ],
 )
-def test_no_guessing(portal):
-    with pytest.raises(FetchError):
-        ingest("indiacode", DOC, fetcher=portal)
+def test_no_guessing(export, changes):
+    path = export(**changes)
+    with pytest.raises(FetchError, match="section 12") as error:
+        ingest("indiacode", DOC)
+    assert str(path) in str(error.value)
+
+
+def test_invalid_json(export):
+    export().write_text("{", encoding="utf-8")
+    with pytest.raises(FetchError, match="section 12"):
+        ingest("indiacode", DOC)
 
 
 @pytest.mark.parametrize(
@@ -100,12 +119,12 @@ def test_no_guessing(portal):
 )
 def test_invalid_links(doc):
     with pytest.raises(FetchError):
-        ingest("indiacode", doc, fetcher=Portal())
+        ingest("indiacode", doc)
 
 
 def test_no_historical_snapshot():
-    with pytest.raises(FetchError, match="current"):
-        ingest("indiacode", DOC, as_of=date(2000, 1, 1), fetcher=Portal())
+    with pytest.raises(FetchError, match="historical"):
+        ingest("indiacode", DOC, as_of=date(2000, 1, 1))
 
 
 def test_mixed_content_preserves_block_boundaries_and_inline_words():

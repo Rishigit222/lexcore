@@ -41,7 +41,10 @@ def load_manifest(root: str | os.PathLike) -> dict:
 
 
 ATTRIBUTION = {
-    "indiacode": "Source: India Code, Legislative Department, Government of India (https://indiacode.gov.in/).",
+    "indiacode": (
+        "Source: India Code (user-saved, text withheld), Legislative Department, "
+        "Government of India (https://indiacode.gov.in/)."
+    ),
     "ecfr": "US Government work (eCFR, Office of the Federal Register / GPO); public domain.",
     "legislation-uk": (
         "Contains public sector information licensed under the Open Government Licence v3.0."
