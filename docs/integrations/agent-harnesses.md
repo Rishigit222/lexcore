@@ -112,6 +112,8 @@ the skills, or paste this into your project's `AGENTS.md`:
 Use the lexcore MCP tools. Quote legal text only from `get_provision`, verbatim, with its id,
 sha256, `as_of` and `source_url`; never from memory, and never compute or edit a hash. If
 `sha256_verified` is null the text is withheld under its licence: cite the id and hash only.
+If the text ends mid-sentence (for example with "to", "—", ":" or "if"), it is an opening clause:
+fetch each id in its `children` and quote them together; never call it truncated.
 Find ids with `search_provisions`. lexcore's observations are readings of the text, not legal
 advice, and have had no legal review unless a module says so.
 ```
@@ -197,6 +199,7 @@ call on the `lexcore` server and quoted the same text and hash.
 |---|---|
 | The `lexcore` MCP server shows as failed | Run `command -v lexcore` in a new shell and install it if missing (see [Install lexcore](#install-lexcore)). GUI apps may not see your shell's `PATH`: set `LEXCORE_BIN` (plugin) or use the absolute path as `command`. |
 | A provision you expect is not found | It may not be pinned yet: `coverage_summary` lists what is. An old install has an old corpus: upgrade it. |
+| `text` ends mid-sentence (FSMA s21(1) ends "inducement to") | It is an opening clause whose paragraphs are separate provisions. Fetch each id in `children` and quote them together. Only `sha256_verified: false` means the corpus copy is damaged. |
 | `text` is null | The source's licence does not allow redistribution (`store_text: false`). Cite the id, hash and `source_url`. |
 | Observations or coverage are empty | The server is reading a corpus without `index/registry.json` next to it. Reinstall lexcore, or run the agent inside a checkout. |
 | `sha256_verified` is false | The corpus copy is corrupted. Reinstall, and report it if it persists. |

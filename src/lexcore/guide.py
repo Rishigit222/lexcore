@@ -55,7 +55,8 @@ GUIDE: dict[str, Any] = {
             "name": "show",
             "usage": "lexcore show <provision-id> [--json]",
             "does": "One provision: verbatim text, sha256 (re-checked), source URL, licence, "
-            "carve-out markers, its Lean name, and the formalisations that cite it.",
+            "carve-out markers, its Lean name, the formalisations that cite it, and the ids of "
+            "its direct sub-provisions (children).",
         },
         {
             "name": "fetch",

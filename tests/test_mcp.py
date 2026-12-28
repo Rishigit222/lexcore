@@ -200,3 +200,41 @@ def test_jurisdiction_is_inferred_from_the_register_for_new_sources():
     for url, code in cases.items():
         assert lk.jurisdiction_of_source("not-in-the-table", url) == code, url
     assert lk.jurisdiction_of_source("not-in-the-table", "https://example.org/x") is None
+
+
+S21_1 = "legislation-uk:ukpga/2000/8/section/21(1)"
+
+
+def test_get_provision_lists_direct_children_of_an_opening_clause():
+    # s21(1) is an opening clause; its paragraphs (a) and (b) are separate provisions (#86).
+    (r,) = rpc(call("get_provision", id=S21_1))
+    p = r["result"]["structuredContent"]
+    assert not p["container"] and p["text"].endswith("invitation or inducement to")
+    assert p["children"] == [f"{S21_1}(a)", f"{S21_1}(b)"]
+    # Following the children completes the sentence the skill quotes.
+    texts = [p["text"]]
+    for i, child in enumerate(p["children"], start=2):
+        (c,) = rpc(call("get_provision", i, id=child))
+        c = c["result"]["structuredContent"]
+        assert c["children"] == [] and c["sha256_verified"] is True
+        texts.append(c["text"])
+    quote = " ".join(texts)
+    assert "engage in investment activity" in quote
+    assert quote.endswith("to engage in claims management activity.")
+
+
+def test_children_are_direct_only_and_leaves_have_none():
+    lk = Lookup(CORPUS)
+    section = lk.provision("legislation-uk:ukpga/2000/8/section/21")
+    assert section["container"] and S21_1 in section["children"]
+    assert f"{S21_1}(a)" not in section["children"]  # a grandchild, not a direct child
+    assert lk.provision(S21_3)["children"] == []
+
+
+def test_cite_skill_quotes_s21_1_and_its_paragraphs_verbatim():
+    # The skill's opening-clause example must be the corpus text, not a retyped copy.
+    skill = (CORPUS.resolve().parent / "skills/lexcore-cite/SKILL.md").read_text(encoding="utf-8")
+    lk = Lookup(CORPUS)
+    for pid in (S21_1, f"{S21_1}(a)", f"{S21_1}(b)"):
+        assert f"> {lk.provision(pid)['text']}\n\n{pid}," in skill
+    assert "children" in skill and "truncated" in skill

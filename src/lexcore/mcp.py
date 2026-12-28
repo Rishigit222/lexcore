@@ -33,7 +33,9 @@ INSTRUCTIONS = (
     "it as a quote or compute a hash yourself. Provisions with store_text=false have their text "
     "withheld under their licence: cite them by id and hash only. A container=true provision has "
     "no text of its own (its text is in its children); its sha256 is derived from its children's "
-    "ids and hashes. Formalisations are readings of "
+    "ids and hashes. A provision whose text ends mid-sentence is an opening clause continued "
+    "in its children (get_provision lists their ids): fetch and quote them together, and never "
+    "call such text truncated. Formalisations are readings of "
     "the text, not legal advice, and have had no legal review unless a module says so."
 )
 
@@ -58,8 +60,11 @@ TOOLS: list[dict] = [
         "description": (
             "One corpus provision by id, e.g. 'legislation-uk:ukpga/2000/8/section/21(3)': "
             "verbatim text (null if withheld under its licence), sha256 and whether it re-hashes, "
-            "source URL, as_of, licence and attribution, carve-out markers, the Lean name, and "
-            "the formalisations and observations that cite it."
+            "source URL, as_of, licence and attribution, carve-out markers, the Lean name, "
+            "the formalisations and observations that cite it, and children: the ids of its "
+            "direct sub-provisions in document order. Text that ends mid-sentence (e.g. with "
+            "'to', '—', ':' or 'if') is an opening clause continued in its children: fetch them "
+            "and quote them together."
         ),
         "inputSchema": _schema({"id": _STR}, ("id",)),
     },

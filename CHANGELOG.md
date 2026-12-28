@@ -10,6 +10,12 @@ Lake package, the Python package and the agent plugin. Release tags are `v0.x.y`
 - Fetch individual India Code Act sections from current item links or the legacy Act handles
   in the India register (#35).
 
+- The `lexcore-cite` skill treats a provision whose text ends mid-sentence (without closing
+  punctuation, or with "—", ":" or "if") as an opening clause: it fetches the provision's
+  `children` and quotes them together, and never calls the text truncated without checking them
+  (#86). `get_provision`, the server instructions, `lexcore guide`, AGENTS.md and the
+  agent-harness guide now document `children`, the ids of a provision's direct sub-provisions in
+  document order, and the MCP tests cover it with FSMA s21(1) and its paragraphs (a) and (b).
 - README: the alt text of the terminal image now gives the counts the image shows, 40 documents
   and 12,160 provisions verified (#137).
 - `lexcore list --stale` and `drift_status` now flag future check dates as stale (#5).

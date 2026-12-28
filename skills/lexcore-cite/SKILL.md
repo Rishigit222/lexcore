@@ -21,12 +21,24 @@ is only as good as that pin, so quote from the tool output, never from memory.
    corrupted corpus. If it is `null` the text is withheld under its licence (`store_text` is
    false): cite the id, hash and `source_url` only, and never reproduce the text from anywhere
    else.
-4. **Quote.** Copy `text` exactly, in a quote block. Quote the smallest unit that answers the
-   question; fetch sub-provisions (`...21(2)(a)`) rather than trimming text yourself.
-5. **Cite.** Under the quote give: id, `sha256`, `as_of` (the version date of the text),
+4. **Complete an opening clause.** Many provisions are an opening clause whose paragraphs are
+   stored as separate provisions: FSMA s21(1) ends "communicate an invitation or inducement to"
+   and continues in `...21(1)(a)` and `...21(1)(b)`. If `text` ends without closing punctuation
+   (`.`, `;`, `)` and the like), or ends with "—", ":" or "if", call `get_provision` on each id in
+   `children` (in that order, recursing if a child is itself an opening clause) and quote them
+   together before drawing any conclusion. A `container` (empty `text`) works the same way: its
+   text is in its `children`. Never call the text truncated, cut off or in need of re-importing
+   without checking the children first. If `children` is empty and the text still ends
+   mid-sentence, say so and give the `source_url`; only `sha256_verified: false` means the corpus
+   copy is damaged.
+5. **Quote.** Copy `text` exactly, in a quote block. Quote the smallest unit that answers the
+   question; fetch sub-provisions (`...21(2)(a)`) rather than trimming text yourself. When you
+   quote an opening clause with its paragraphs, keep each one's id with its text.
+6. **Cite.** Under the quote give: id, `sha256`, `as_of` (the version date of the text),
    `source_url`, and `licence` / `attribution`. Optionally call `drift_status` and add when the
-   document was last confirmed against its source (`checked_at`).
-6. **Context, if asked.** `exception_markers` lists the exceptions and provisos the text contains;
+   document was last confirmed against its source (`checked_at`). For an opening clause quoted
+   with its paragraphs, cite every id and its `sha256`.
+7. **Context, if asked.** `exception_markers` lists the exceptions and provisos the text contains;
    `cited_by` lists the Lean formalisations and observations resting on it. For how lexcore reads
    the provision, call `list_observations` with `provision` and summarise the `interpretation`,
    naming each observation `id`.
@@ -42,8 +54,27 @@ sha256 e45adcda6376975cbae854827e6b22a0449691a6b7b778be3aef63f28bd212d2, as of <
 <source_url> (<licence>)
 ```
 
+For an opening clause, quote it and each paragraph in turn, each with its own id and hash:
+
+```text
+> A person (“A”) must not, in the course of business, communicate an invitation or inducement to
+
+legislation-uk:ukpga/2000/8/section/21(1), sha256 <sha256>
+
+> engage in investment activity , or
+
+legislation-uk:ukpga/2000/8/section/21(1)(a), sha256 <sha256>
+
+> to engage in claims management activity.
+
+legislation-uk:ukpga/2000/8/section/21(1)(b), sha256 <sha256>
+as of <as_of>, <source_url> (<licence>)
+```
+
 ## Rules
 
+- Never say a provision's text is truncated or broken because it ends mid-sentence: fetch its
+  `children` first (step 4).
 - Never type legal text or a hash yourself, and never "fix" a quote's punctuation or spelling.
 - Paraphrase only outside the quote block, and label it as a paraphrase.
 - An observation is lexcore's reading of the text, not the law and not legal advice. Say so when

@@ -33,7 +33,7 @@ codex mcp add lexcore -- uv run --project /path/to/lexcore lexcore mcp
 
 | tool | answers |
 |---|---|
-| `get_provision` | one provision by id: verbatim text (null if withheld), sha256 and whether it re-hashes, source URL, licence, markers, Lean name, citers |
+| `get_provision` | one provision by id: verbatim text (null if withheld), sha256 and whether it re-hashes, source URL, licence, markers, Lean name, citers, and `children` (ids of its direct sub-provisions, in document order) |
 | `search_provisions` | provisions containing every query word; filter by `source` or `jurisdiction` |
 | `list_observations` | observations by module prefix, provision (and its sub-provisions) or id |
 | `check_marker_coverage` | every carve-out marker in the provisions a module pins, with the observations that may account for it |
