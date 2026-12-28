@@ -208,7 +208,7 @@ lake build                                  # Lean (toolchain in lean-toolchain;
 What `lexcore verify` and `lexcore show` print, run at the commit that made this image:
 
 <p align="center">
-  <img src="docs/assets/readme/terminal.svg" width="100%" alt="Real terminal output. lexcore verify reports all 36 documents and 12,056 provisions re-hashed. lexcore show prints FSMA 2000 s21(3) with its version date, licence, verified sha256, source URL, Lean name, carve-out markers, and the formalisation and observation that cite it.">
+  <img src="docs/assets/readme/terminal.svg" width="100%" alt="Real terminal output. lexcore verify reports 40 documents and 12,160 provisions verified (11,501 re-hashed and 659 containers hashed from their children). lexcore show prints FSMA 2000 s21(3) with its version date, licence, verified sha256, source URL, Lean name, carve-out markers, and the formalisation and observation that cite it.">
 </p>
 
 `lexcore guide --json` prints the CLI contract for coding agents; see [AGENTS.md](AGENTS.md).
