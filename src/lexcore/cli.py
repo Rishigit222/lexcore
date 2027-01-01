@@ -150,7 +150,11 @@ def cmd_export(a) -> int:
         spec = ",".join(f"{key}={pattern}" for key, pattern in a.filter)
         print(f"no provisions matched --filter {spec}", file=sys.stderr)
     if a.output:
-        a.output.write_bytes(b"".join(lines))
+        try:
+            a.output.write_bytes(b"".join(lines))
+        except OSError as exc:
+            print(f"lexcore export: cannot write {a.output}: {exc.strerror}", file=sys.stderr)
+            return 1
     else:
         sys.stdout.buffer.writelines(lines)
     return 0

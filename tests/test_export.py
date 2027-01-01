@@ -37,3 +37,14 @@ def test_export_names_the_malformed_line(tmp_path, capsys):
     assert result.out == ""
     assert result.err.startswith(f"error: {bad}:3: invalid JSON (")
     assert result.err.count("\n") == 1
+
+
+@pytest.mark.parametrize("destination", ["directory", "missing-parent"])
+def test_export_reports_unwritable_destination(tmp_path, capsys, destination):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    output = tmp_path if destination == "directory" else tmp_path / "missing" / "out.jsonl"
+    assert main(["--corpus", str(corpus), "export", "--jsonl", "-o", str(output)]) == 1
+    captured = capsys.readouterr()
+    assert str(output) in captured.err
+    assert captured.out == ""

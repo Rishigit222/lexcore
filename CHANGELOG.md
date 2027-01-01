@@ -7,6 +7,8 @@ Lake package, the Python package and the agent plugin. Release tags are `v0.x.y`
 
 ## Unreleased
 
+- Report export write failures with the output path instead of a traceback.
+
 - Add `lexcore eval <module> --facts facts.json`: a general evaluator that runs any
   formalisation's pack on a JSON facts file through the shared `Lexcore.Eval` module, printing
   the pack, verdict, per-rule results and `unknown_facts` as JSON (or `--text`), with exit
