@@ -83,6 +83,8 @@ jobs:
         run: uv run lexcore gen-lean --check
       - name: lake build
         run: lake build && lake build Lexcore.Audit
+      - name: Compare Article 6 verdicts with recorded Catala results
+        run: uv run python scripts/compare_art6.py
       - name: No escape hatches in the library (comments stripped)
         run: uv run pytest tests/test_lean_sources.py
       - name: Axiom audit (every theorem uses standard axioms only)
